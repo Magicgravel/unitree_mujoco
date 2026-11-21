@@ -1,0 +1,6 @@
+pyyaml
+pygame
+numpy
+mujoco
+mujoco-studio
+# mjswan

@@ -1,0 +1,107 @@
+import argparse
+import time
+import mujoco
+import mujoco.viewer
+from threading import Thread
+import threading
+import yaml
+
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py_bridge import UnitreeSdk2Bridge, ElasticBand
+
+
+class UnitreeMujoco:
+    def __init__(self, config):
+        self.locker = threading.Lock()
+
+        model_path = f"unitree_robots/{config['robot']}/{config['robot_scene']}"
+        self.mj_model = mujoco.MjModel.from_xml_path(model_path)
+        self.mj_data = mujoco.MjData(self.mj_model)
+
+        if config["simulator"] == "mujoco":
+            if config["enable_elastic_band"]:
+                self.elastic_band = ElasticBand()
+                if config["robot_type"] == "humanoid":
+                    self.band_attached_link = self.mj_model.body("torso_link").id
+                else:
+                    self.band_attached_link = self.mj_model.body("base_link").id
+                self.viewer = mujoco.viewer.launch_passive(
+                    self.mj_model, self.mj_data, key_callback=self.elastic_band.MujuocoKeyCallback
+                )
+            else:
+                self.viewer = mujoco.viewer.launch_passive(self.mj_model, self.mj_data)
+        elif config["simulator"] == "mujoco-studio":
+            from mujoco.studio import app as studio_app, launch_passive, viewer_protocol
+            viewer_config = viewer_protocol.ViewerConfig(gfx='web', open_browser=True)
+            self.viewer = launch_passive.launch(viewer_config, plugins=[studio_app.App()])
+            self.viewer.set_model(self.mj_model, model_path, self.mj_data)
+
+        self.mj_model.opt.timestep = config["simulate_dt"]
+        num_motor_ = self.mj_model.nu
+        dim_motor_sensor_ = 3 * num_motor_
+
+        time.sleep(0.2)
+
+    def SimulationThread(self):
+        ChannelFactoryInitialize(config["domain_id"], config["interface"])
+        self.unitree_bridge = UnitreeSdk2Bridge(self.mj_model, self.mj_data)
+
+        if config["use_joystick"]:
+            self.unitree_bridge.SetupJoystick(device_id=0, js_type=config["joystick_type"])
+        if config["print_scene_information"]:
+            self.unitree_bridge.PrintSceneInformation()
+
+        while self.viewer.is_running():
+            step_start = time.perf_counter()
+
+            self.locker.acquire()
+
+            if config["enable_elastic_band"]:
+                if self.elastic_band.enable:
+                    self.mj_data.xfrc_applied[self.band_attached_link, :3] = self.elastic_band.Advance(
+                        self.mj_data.qpos[:3], self.mj_data.qvel[:3]
+                    )
+            mujoco.mj_step(self.mj_model, self.mj_data)
+
+            self.locker.release()
+
+            time_until_next_step = self.mj_model.opt.timestep - (
+                time.perf_counter() - step_start
+            )
+            if time_until_next_step > 0:
+                time.sleep(time_until_next_step)
+
+    def PhysicsViewerThread(self):
+        while self.viewer.is_running():
+            self.locker.acquire()
+            self.viewer.sync()
+            self.locker.release()
+            time.sleep(config["viewer_dt"])
+
+    def start_simulation(self):
+        self.viewer_thread = Thread(target=self.PhysicsViewerThread)
+        self.sim_thread = Thread(target=self.SimulationThread)
+        self.viewer_thread.start()
+        self.sim_thread.start()
+
+
+if __name__ == "__main__":
+    with open("config.yaml", "r") as f:
+        config = yaml.safe_load(f)
+    
+    parser = argparse.ArgumentParser(
+        description="Unitree Mujoco Simulation",
+    )
+    for config_key in config:
+        parser.add_argument(f"--{config_key}", type=type(config[config_key]), default=config[config_key])
+    args = parser.parse_args()
+    for config_key in config:
+        config[config_key] = getattr(args, config_key)
+    
+    if config["simulator"] in ["mujoco", "mujoco-studio"]:
+        unitree = UnitreeMujoco(config)
+        unitree.start_simulation()
+    # elif config["simulator"] == "mjswan":
+    #     from unitree_mjswan import UnitreeMjswam
+    #     unitree = UnitreeMjswam(config)
+    #     unitree.start_simulation()
