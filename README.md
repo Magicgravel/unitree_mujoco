@@ -11,45 +11,25 @@ This project provides a bridge between Unitree robots and MuJoCo physics simulat
 - Interact with robots via keyboard, joystick, or programmatic control
 - Test control algorithms and behaviors before deploying to real hardware
 
-## Supported Robots
-
-The simulator supports the following Unitree robot models:
-
-**Quadrupeds:**
-- GO2 / GO2W (Wheeled variant)
-- B2 / B2W (Wheeled variant)
-- A2
-- AS2
-- R1
-
-**Humanoids:**
-- G1
-- H1 / H1_2
-- H2
-
 ## Requirements
 
 - Python 3.11+
 - MuJoCo physics engine
-- Unitree SDK2 for Python
+- [unitree_sdk2_python](https://github.com/unitreerobotics/unitree_sdk2_python)
 - PyYAML for configuration
 - PyGame for joystick support (optional)
 - NumPy for numerical operations
 
 ## Installation
 
-### 1. Install Dependencies
+### 1. Create Python Env and Install Dependencies
 
 ```bash
+conda create -n unitree_mujoco python=3.12
+conda activate unitree_mujoco
+
 pip install -r requirements.txt
 ```
-
-Required packages:
-- `mujoco` - Physics simulation engine
-- `mujoco-studio` - Web-based visualization (optional)
-- `pyyaml` - Configuration file parsing
-- `pygame` - Joystick input support
-- `numpy` - Numerical computations
 
 ### 2. Install Unitree SDK2 Python
 
@@ -90,26 +70,15 @@ The `UnitreeSdk2Bridge` class provides bidirectional communication with Unitree 
 ### 2. Joystick Support
 
 Control the robot with a gamepad/joystick:
-```python
-# In config.yaml:
-use_joystick: 1
-joystick_type: "xbox"  # or "switch"
+```bash
+python unitree_mujoco.py --use_joystick true --joystick_type xbox  # or switch
 ```
 
-### 3. Keyboard Control (Not Available)
-
-Enable keyboard input for robot control:
-```python
-# In config.yaml:
-use_keyboard: 1
-```
-
-### 4. Elastic Band Simulation
+### 3. Elastic Band Simulation
 
 Apply virtual spring forces to the robot (useful for humanoid balance testing):
-```python
-# In config.yaml:
-enable_elastic_band: 1
+```bash
+python unitree_mujoco.py --enable_elastic_band true
 ```
 
 ## Project Structure
@@ -123,11 +92,10 @@ unitree_mujoco/
 ├── unitree_mjswan.py                   # mjswan simulator class
 ├── unitree_sdk2py_bridge.py            # Unitree SDK2 bridge implementation
 ├── unitree_robots/                     # Robot model definitions
-│   ├── g1/                            # G1 humanoid robot
-│   ├── go2/                           # GO2 quadruped robot
+│   ├── g1/                             # G1 humanoid robot
+│   ├── go2/                            # GO2 quadruped robot
 │   └── ...
-├── terrain_tool/                       # Terrain generation utilities
-└── dist/                              # Distribution/build artifacts
+└── terrain_tool/                       # Terrain generation utilities
 ```
 
 ## Architecture
@@ -169,11 +137,11 @@ The simulator uses DDS (Data Distribution Service) through Unitree SDK2 for comm
 **Published Topics:**
 - `rt/lowstate` - Low-level robot state (joints, velocities, forces)
 - `rt/sportmodestate` - High-level sport mode state
-- `rt/mujoco_cmd` - MuJoCo-specific commands
+- `rt/wirelesscontroller` - Wireless controller input
 
 **Subscribed Topics:**
 - `rt/lowcmd` - Low-level robot commands
-- `rt/wirelesscontroller` - Wireless controller input
+- `rt/mujoco_cmd` - MuJoCo-specific commands
 
 ## Configuration Details
 
@@ -197,41 +165,6 @@ The simulator uses DDS (Data Distribution Service) through Unitree SDK2 for comm
 
 For stable simulation, `simulate_dt` should be smaller than the time required to render one frame.
 
-## Examples
-
-### Basic Simulation
-
-```python
-import yaml
-from unitree_mujoco import UnitreeMujoco
-
-# Load configuration
-with open("config.yaml", "r") as f:
-    config = yaml.safe_load(f)
-
-# Create simulator
-simulator = UnitreeMujoco(config)
-
-# Run simulation in background thread
-import threading
-sim_thread = threading.Thread(target=simulator.SimulationThread)
-sim_thread.start()
-
-# Keep main thread alive
-sim_thread.join()
-```
-
-### With Joystick Control
-
-```yaml
-# config.yaml
-use_joystick: 1
-joystick_type: "xbox"
-joystick_device: 0
-```
-
-Then run: `python unitree_mujoco.py`
-
 ## Terrain Tool
 
 Included terrain generation utilities for creating complex environments:
@@ -240,62 +173,8 @@ Included terrain generation utilities for creating complex environments:
 # See terrain_tool/readme.md or readme_zh.md for details
 ```
 
-## Troubleshooting
-
-### "Cannot connect to robot via DDS"
-- Ensure the correct `domain_id` matches your network setup
-- Check `interface` setting matches your network configuration
-- For localhost testing, use `interface: "lo"` and `domain_id: 1`
-
-### "Module not found: unitree_sdk2py"
-- Install Unitree SDK2: `pip install unitree-sdk2py`
-
-### Low simulation performance
-- Increase `simulate_dt` to reduce update frequency
-- Use native `mujoco` viewer instead of `mujoco-studio`
-- Reduce viewer refresh rate by increasing `viewer_dt`
-
-### Joystick not detected
-- Ensure joystick is connected and recognized by OS
-- Try different `joystick_device` number (0, 1, 2, ...)
-- Check device list with `pygame.joystick.get_count()`
-
-## Robot Information
-
-For specific joint indices and sensor information, see:
-- `unitree_robots/g1/g1_joint_index_dds.md` - G1 joint/sensor mapping
-
-Each robot directory contains:
-- `scene.xml` - Main scene file
-- `model.xml` - Robot model definition
-- Additional XML files for specific configurations
-
-## Contributing
-
-To add support for new robots:
-
-1. Add robot model XML files to `unitree_robots/<robot_name>/`
-2. Update configuration options in `config.yaml` documentation
-3. Test with both simulator backends
-
 ## References
 
 - [MuJoCo Documentation](https://mujoco.readthedocs.io/)
 - [Unitree SDK2 Python](https://github.com/unitreerobotics/unitree_sdk2_python)
 - [Unitree Robotics](https://www.unitree.com//)
-
-## Support
-
-For issues or questions:
-1. Check the configuration in `config.yaml`
-2. Refer to robot-specific documentation in `unitree_robots/`
-3. Review MuJoCo and Unitree SDK2 official documentation
-
----
-
-**Last Updated:** November 2024
-
-**Compatible with:**
-- MuJoCo 4.0+
-- Unitree SDK2 Python
-- Python 3.8+

@@ -11,8 +11,8 @@ domain_id: 1                # DDS domain ID
 interface: "lo"             # Network interface (use "lo" for localhost)
 
 # Input Control
-use_keyboard: 0             # Enable keyboard control (0=disabled, 1=enabled)
-use_joystick: 0             # Enable joystick control (0=disabled, 1=enabled)
+use_keyboard: False         # Enable keyboard control
+use_joystick: False         # Enable joystick control
 joystick_type: "xbox"       # Joystick layout: "xbox" or "switch"
 joystick_device: 0          # Joystick device number
 
