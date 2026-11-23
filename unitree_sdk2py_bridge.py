@@ -4,6 +4,7 @@ import pygame
 import sys
 import struct
 import yaml
+from pathlib import Path
 
 from unitree_sdk2py.core.channel import ChannelSubscriber, ChannelPublisher
 
@@ -13,7 +14,8 @@ from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
 from unitree_sdk2py.idl.default import unitree_go_msg_dds__WirelessController_
 from unitree_sdk2py.utils.thread import RecurrentThread
 
-with open("config.yaml", "r") as f:
+current_dir = Path(__file__).resolve().parent
+with open(current_dir / "config.yaml", "r") as f:
     config = yaml.safe_load(f)
 if config["robot_type"]=="humanoid":
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
