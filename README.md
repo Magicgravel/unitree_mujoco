@@ -114,7 +114,6 @@ from unitree_mujoco import UnitreeMujoco
 
 config = {
     'robot': 'g1',
-    'robot_type': 'humanoid',
     'robot_scene': 'scene.xml',
     # ... other config
 }

@@ -3,3 +3,4 @@
 dist
 venv
 .venv
+MUJOCO_LOG.TXT

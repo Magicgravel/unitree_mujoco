@@ -14,18 +14,6 @@ from unitree_sdk2py.idl.default import unitree_go_msg_dds__SportModeState_
 from unitree_sdk2py.idl.default import unitree_go_msg_dds__WirelessController_
 from unitree_sdk2py.utils.thread import RecurrentThread
 
-current_dir = Path(__file__).resolve().parent
-with open(current_dir / "config.yaml", "r") as f:
-    config = yaml.safe_load(f)
-if config["robot_type"]=="humanoid":
-    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
-    from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
-    from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_ as LowState_default
-else:
-    from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
-    from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
-    from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_ as LowState_default
-
 from unitree_sdk2py.idl.std_msgs.msg.dds_ import String_
 
 TOPIC_LOWCMD = "rt/lowcmd"
@@ -53,7 +41,6 @@ class UnitreeSdk2Bridge:
         self.have_imu = False
         self.have_frame_sensor = False
         self.dt = self.mj_model.opt.timestep
-        self.idl_type = (self.num_motor > NUM_MOTOR_IDL_GO) # 0: unitree_go, 1: unitree_hg
 
         self.joystick = None
 
@@ -67,6 +54,17 @@ class UnitreeSdk2Bridge:
             if name == "frame_pos":
                 self.have_frame_sensor_ = True
 
+        # Check idl type
+        self.idl_type = (self.num_motor > NUM_MOTOR_IDL_GO) # 0: unitree_go, 1: unitree_hg
+        if self.idl_type:
+            from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+            from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowState_
+            from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_ as LowState_default
+        else:
+            from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowCmd_
+            from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_
+            from unitree_sdk2py.idl.default import unitree_go_msg_dds__LowState_ as LowState_default
+        
         # Unitree sdk2 message
         self.low_state = LowState_default()
         self.low_state_puber = ChannelPublisher(TOPIC_LOWSTATE, LowState_)
@@ -126,7 +124,7 @@ class UnitreeSdk2Bridge:
             if self.mj_data != None:
                 mujoco.mj_resetData(self.mj_model, self.mj_data)
     
-    def LowCmdHandler(self, msg: LowCmd_):
+    def LowCmdHandler(self, msg):
         if self.mj_data != None:
             for i in range(self.num_motor):
                 self.mj_data.ctrl[i] = (

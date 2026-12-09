@@ -11,6 +11,10 @@ from unitree_sdk2py.core.channel import ChannelFactoryInitialize
 from unitree_sdk2py_bridge import UnitreeSdk2Bridge, ElasticBand
 
 
+NUM_MOTOR_IDL_GO = 20
+NUM_MOTOR_IDL_HG = 35
+
+
 class UnitreeMujoco:
     def __init__(self, config):
         self.config = config
@@ -20,11 +24,12 @@ class UnitreeMujoco:
         model_path = str(current_dir / f"unitree_robots/{self.config['robot']}/{self.config['robot_scene']}")
         self.mj_model = mujoco.MjModel.from_xml_path(model_path)
         self.mj_data = mujoco.MjData(self.mj_model)
+        self.idl_type = (self.mj_model.nu > NUM_MOTOR_IDL_GO) # 0: unitree_go, 1: unitree_hg
 
         if self.config["simulator"] == "mujoco":
             if self.config["enable_elastic_band"]:
                 self.elastic_band = ElasticBand()
-                if self.config["robot_type"] == "humanoid":
+                if self.idl_type:
                     self.band_attached_link = self.mj_model.body("torso_link").id
                 else:
                     self.band_attached_link = self.mj_model.body("base_link").id
@@ -40,8 +45,8 @@ class UnitreeMujoco:
             self.viewer.set_model(self.mj_model, model_path, self.mj_data)
 
         self.mj_model.opt.timestep = self.config["simulate_dt"]
-        num_motor_ = self.mj_model.nu
-        dim_motor_sensor_ = 3 * num_motor_
+        self.num_motor = self.mj_model.nu
+        self.dim_motor_sensor = 3 * self.num_motor
 
         time.sleep(0.2)
 

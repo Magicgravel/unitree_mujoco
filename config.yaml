@@ -3,7 +3,6 @@ simulator: "mujoco"  # Options: "mujoco", "mujoco-studio", "mjswan"
 
 # Robot selection
 robot: "g1"                 # Options: "go2", "b2", "b2w", "h1", "h1_2", "h2", "g1", "a2", "as2", "r1"
-robot_type: humanoid        # Options: "humanoid" or "quadruped"
 robot_scene: "scene.xml"    # Scene file name
 
 # DDS Communication
