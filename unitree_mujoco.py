@@ -20,8 +20,12 @@ class UnitreeMujoco:
         self.config = config
         self.locker = threading.Lock()
 
-        current_dir = Path(__file__).resolve().parent
-        model_path = str(current_dir / f"unitree_robots/{self.config['robot']}/{self.config['robot_scene']}")
+        if self.config["scene"]:
+            model_path = self.config["scene"]
+        else:
+            current_dir = Path(__file__).resolve().parent
+            model_path = str(current_dir / f"unitree_robots/{self.config['robot']}/scene.xml")
+        
         self.mj_model = mujoco.MjModel.from_xml_path(model_path)
         self.mj_data = mujoco.MjData(self.mj_model)
         self.idl_type = (self.mj_model.nu > NUM_MOTOR_IDL_GO) # 0: unitree_go, 1: unitree_hg
@@ -45,8 +49,6 @@ class UnitreeMujoco:
             self.viewer.set_model(self.mj_model, model_path, self.mj_data)
 
         self.mj_model.opt.timestep = self.config["simulate_dt"]
-        self.num_motor = self.mj_model.nu
-        self.dim_motor_sensor = 3 * self.num_motor
 
         time.sleep(0.2)
 

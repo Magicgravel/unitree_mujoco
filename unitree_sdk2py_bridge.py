@@ -38,8 +38,8 @@ class UnitreeSdk2Bridge:
 
         self.num_motor = self.mj_model.nu
         self.dim_motor_sensor = MOTOR_SENSOR_NUM * self.num_motor
-        self.have_imu = False
-        self.have_frame_sensor = False
+        self.have_imu_ = False
+        self.have_frame_sensor_ = False
         self.dt = self.mj_model.opt.timestep
 
         self.joystick = None
