@@ -81,6 +81,15 @@ Apply virtual spring forces to the robot (useful for humanoid balance testing):
 python unitree_mujoco.py --enable_elastic_band true
 ```
 
+### 4. LiDAR Simulation
+
+Simulate LiDAR sensors and publish point clouds over DDS:
+```bash
+python unitree_mujoco.py --lidar l2
+```
+
+See [LiDAR Simulation](#lidar-simulation) for details.
+
 ## Project Structure
 
 ```
@@ -88,8 +97,10 @@ unitree_mujoco/
 ├── README.md                           # This file
 ├── requirements.txt                    # Python dependencies
 ├── config.yaml                         # Configuration file
+├── lidar_config.yaml                   # LiDAR sensor configuration
 ├── unitree_mujoco.py                   # Main MuJoCo simulator class
 ├── unitree_mjswan.py                   # mjswan simulator class
+├── unitree_lidar.py                    # LiDAR simulation and PointCloud2 publishing
 ├── unitree_sdk2py_bridge.py            # Unitree SDK2 bridge implementation
 ├── unitree_robots/                     # Robot model definitions
 │   ├── g1/                             # G1 humanoid robot
@@ -137,6 +148,7 @@ The simulator uses DDS (Data Distribution Service) through Unitree SDK2 for comm
 - `rt/lowstate` - Low-level robot state (joints, velocities, forces)
 - `rt/sportmodestate` - High-level sport mode state
 - `rt/wirelesscontroller` - Wireless controller input
+- `rt/utlidar/cloud*` - LiDAR point clouds (`sensor_msgs/msg/PointCloud2`), see `lidar_config.yaml`
 
 **Subscribed Topics:**
 - `rt/lowcmd` - Low-level robot commands
@@ -163,6 +175,47 @@ The simulator uses DDS (Data Distribution Service) through Unitree SDK2 for comm
 - `viewer_dt`: Viewer refresh rate (default 0.02s = 50Hz)
 
 For stable simulation, `simulate_dt` should be smaller than the time required to render one frame.
+
+## LiDAR Simulation
+
+The simulator emulates LiDAR sensors by ray casting against the MuJoCo scene (powered by [`mujoco_lidar`](https://github.com/mactavish10/mujoco-lidar)) and publishes the resulting point cloud as a `sensor_msgs/msg/PointCloud2` message over DDS.
+
+### Quick Start
+
+```bash
+# Livox MID-360 style LiDAR
+python unitree_mujoco.py --lidar mid360
+
+# Unitree L2 style LiDAR (96 channels x 900 horizontal rays)
+python unitree_mujoco.py --lidar l2
+
+# Same as l2, with motion distortion correction (published in odom frame)
+python unitree_mujoco.py --lidar l2_deskewed
+```
+
+The LiDAR is mounted on a `site` defined in the robot MJCF (e.g. `lidar`, `mid360_link`). If a scene mounts the robot as a sub-model with a `prefix`, the site name is resolved automatically.
+
+### Configuration
+
+LiDAR profiles live in `lidar_config.yaml`:
+
+| Key | Description |
+| --- | --- |
+| `topic_points` | DDS topic for the point cloud (`sensor_msgs/msg/PointCloud2`) |
+| `topic_imu` | DDS topic for IMU data (`sensor_msgs/msg/Imu`, reserved) |
+| `frame_id` | `header.frame_id` of the published point cloud |
+| `lidar_site` | MuJoCo `site` name the LiDAR is mounted on |
+| `cutoff_dist` | Maximum detection range in meters |
+| `points_frequency` | Point cloud publishing rate in Hz |
+| `deskew` | Enable per-ray motion distortion correction |
+
+### LiDAR Types
+
+- **`mid360`** - Livox MID-360 style scanning pattern.
+- **`l2`** - Unitree L2 style pattern: 96 vertical channels with elevation 0°-89.5°, 900 horizontal azimuths spanning 360°.
+- **`l2_deskewed`** - Same ray pattern as `l2`, but each ray is assigned a timestamp within the scan period and transformed using the interpolated LiDAR pose (scan start/end), removing motion distortion. The corrected cloud is published in the `odom` (world) frame.
+
+> **Note**: ray casting uses `backend="cpu"` by default (alternatives: `taichi`, `jax`, `warp`). The LiDAR site's own body is excluded from ray hits so the beam does not immediately strike the robot.
 
 ## Terrain Tool
 
