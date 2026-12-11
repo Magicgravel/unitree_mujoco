@@ -3,4 +3,5 @@ pygame
 numpy
 mujoco
 mujoco-studio
+mujoco-lidar
 # mjswan

@@ -47,6 +47,12 @@ class UnitreeMujoco:
             viewer_config = viewer_protocol.ViewerConfig(gfx='web', open_browser=True)
             self.viewer = launch_passive.launch(viewer_config, plugins=[studio_app.App()])
             self.viewer.set_model(self.mj_model, model_path, self.mj_data)
+        
+        if self.config["lidar"]:
+            from unitree_lidar import UnitreeLidar
+            self.unitree_lidar = UnitreeLidar(
+                self.mj_model, self.mj_data, self.config["lidar"], locker=self.locker
+            )
 
         self.mj_model.opt.timestep = self.config["simulate_dt"]
 

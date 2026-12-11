@@ -1,9 +1,12 @@
 # Simulator settings
-simulator: "mujoco"  # Options: "mujoco", "mujoco-studio", "mjswan"
+simulator: "mujoco"         # Options: "mujoco", "mujoco-studio", "mjswan"
 
 # Robot or scene selection
 robot: "g1"                 # Options: "go2", "b2", "b2w", "h1", "h1_2", "h2", "g1", "a2", "as2", "r1"
-scene: ""             # Custom scene file name
+scene: ""                   # Custom scene file name
+
+# LiDAR settings
+lidar: ""                   # Options: "mid360", "l2", "l2_deskewed"
 
 # DDS Communication
 domain_id: 1                # DDS domain ID

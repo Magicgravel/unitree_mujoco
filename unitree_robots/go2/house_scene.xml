@@ -1,0 +1,252 @@
+<mujoco model="go2 house scene">
+  <option cone="elliptic" impratio="100" />
+
+  <statistic center="0 0 0" extent="8" />
+
+  <visual>
+    <headlight diffuse="0.5 0.5 0.5" ambient="0.35 0.35 0.35" specular="0.05 0.05 0.05" />
+    <rgba haze="0.15 0.25 0.35 1" />
+    <global azimuth="-130" elevation="-20" offwidth="1280" offheight="960" />
+    <quality shadowsize="4096" />
+  </visual>
+
+  <asset>
+    <!-- the go2 robot model is loaded as a sub-model and attached below -->
+    <model name="go2" file="go2_with_lidar.xml" />
+
+    <texture type="skybox" builtin="gradient" rgb1="0.4 0.55 0.7" rgb2="0.05 0.05 0.08" width="512" height="3072" />
+    <texture type="2d" name="wood" builtin="checker" mark="edge"
+      rgb1="0.56 0.42 0.29" rgb2="0.48 0.35 0.23" markrgb="0.32 0.22 0.14"
+      width="512" height="512" />
+    <texture type="2d" name="tile_floor" builtin="checker"
+      rgb1="0.80 0.80 0.78" rgb2="0.72 0.72 0.70"
+      width="300" height="300" />
+
+    <material name="floor_wood" texture="wood" texuniform="true" texrepeat="12 10" reflectance="0.15" />
+    <material name="floor_tile" texture="tile_floor" texuniform="true" texrepeat="12 10" reflectance="0.1" />
+    <material name="wall" rgba="0.87 0.86 0.82 1" />
+    <material name="wall_accent" rgba="0.62 0.68 0.74 1" />
+    <material name="wood" rgba="0.55 0.38 0.24 1" />
+    <material name="dark_wood" rgba="0.33 0.22 0.14 1" />
+    <material name="fabric" rgba="0.35 0.42 0.55 1" />
+    <material name="plant_green" rgba="0.22 0.45 0.22 1" />
+    <material name="white" rgba="0.92 0.92 0.90 1" />
+    <material name="dark" rgba="0.18 0.18 0.20 1" />
+    <material name="rug" rgba="0.55 0.30 0.28 1" />
+    <material name="bed_sheet" rgba="0.85 0.87 0.92 1" />
+    <material name="counter" rgba="0.72 0.72 0.70 1" />
+    <material name="screen" rgba="0.06 0.07 0.09 1" />
+  </asset>
+
+  <worldbody>
+    <!-- ===================== lighting ===================== -->
+    <light pos="0 0 6" dir="0 0 -1" directional="true" diffuse="0.5 0.5 0.5" />
+    <light name="living_light" pos="-3 0 2.25" dir="0 0 -1" diffuse="0.35 0.32 0.28" cutoff="70" exponent="1" />
+    <light name="bedroom_light" pos="3.5 2.6 2.25" dir="0 0 -1" diffuse="0.35 0.32 0.28" cutoff="70" exponent="1" />
+    <light name="kitchen_light" pos="3.5 -2.4 2.25" dir="0 0 -1" diffuse="0.35 0.32 0.28" cutoff="70" exponent="1" />
+
+    <!-- free camera overview of the apartment -->
+    <camera name="overview" pos="0 -8.5 10.5" xyaxes="1 0 0 0 0.7772 0.6292" fovy="50" />
+
+    <!-- ===================== go2 robot (living room) ===================== -->
+    <frame name="go2_spawn" pos="-2.5 -2.2 0" quat="1 0 0 0">
+      <attach model="go2" body="base_link" prefix="go2/" />
+    </frame>
+
+    <!-- ===================== floors ===================== -->
+    <geom name="floor" type="plane" size="0 0 0.05" material="floor_wood" />
+
+    <!-- living room rug -->
+    <geom name="living_rug" type="box" pos="-3.6 1.4 0.008" size="1.7 1.3 0.005"
+      material="rug" contype="0" conaffinity="0" />
+
+    <!-- ===================== outer walls ===================== -->
+    <!-- south wall (front door opening at x in [4.2, 5.4]) -->
+    <geom name="wall_south_w" type="box" pos="-0.9 -4.5 1.2" size="5.1 0.06 1.2" material="wall" />
+    <geom name="wall_south_e" type="box" pos="5.7 -4.5 1.2" size="0.3 0.06 1.2" material="wall" />
+    <geom name="wall_south_lintel" type="box" pos="4.8 -4.5 2.2" size="0.6 0.06 0.2" material="wall" />
+    <!-- north wall -->
+    <geom name="wall_north" type="box" pos="0 4.5 1.2" size="6 0.06 1.2" material="wall" />
+    <!-- west wall -->
+    <geom name="wall_west" type="box" pos="-6 0 1.2" size="0.06 4.5 1.2" material="wall" />
+    <!-- east wall -->
+    <geom name="wall_east" type="box" pos="6 0 1.2" size="0.06 4.5 1.2" material="wall" />
+
+    <!-- ===================== interior wall x = 1 (living | bedrooms side) ===================== -->
+    <!-- doorways at y in [-3.2,-2.2] (kitchen) and [2.2,3.2] (bedroom) -->
+    <geom name="wall_x1_s" type="box" pos="1 -3.85 1.2" size="0.06 0.65 1.2" material="wall_accent" />
+    <geom name="wall_x1_m" type="box" pos="1 0 1.2" size="0.06 2.2 1.2" material="wall_accent" />
+    <geom name="wall_x1_n" type="box" pos="1 3.85 1.2" size="0.06 0.65 1.2" material="wall_accent" />
+    <geom name="wall_x1_lintel_a" type="box" pos="1 -2.7 2.2" size="0.06 0.5 0.2" material="wall_accent" />
+    <geom name="wall_x1_lintel_b" type="box" pos="1 2.7 2.2" size="0.06 0.5 0.2" material="wall_accent" />
+
+    <!-- ===================== interior wall y = 0 (bedroom | kitchen) ===================== -->
+    <!-- doorway at x in [2.0, 3.0] -->
+    <geom name="wall_y0_w" type="box" pos="1.53 0 1.2" size="0.47 0.06 1.2" material="wall_accent" />
+    <geom name="wall_y0_e" type="box" pos="4.5 0 1.2" size="1.5 0.06 1.2" material="wall_accent" />
+    <geom name="wall_y0_lintel" type="box" pos="2.5 0 2.2" size="0.5 0.06 0.2" material="wall_accent" />
+
+    <!-- ===================== living room furniture ===================== -->
+    <!-- sofa against west wall, facing +x -->
+    <body name="sofa" pos="-5.25 1.4 0">
+      <geom name="sofa_base" type="box" pos="0 0 0.28" size="0.45 1.1 0.22" material="fabric" />
+      <geom name="sofa_back" type="box" pos="-0.35 0 0.72" size="0.10 1.1 0.36" material="fabric" />
+      <geom name="sofa_arm_l" type="box" pos="0 1.0 0.58" size="0.45 0.10 0.22" material="fabric" />
+      <geom name="sofa_arm_r" type="box" pos="0 -1.0 0.58" size="0.45 0.10 0.22" material="fabric" />
+      <geom name="sofa_cushion_l" type="box" pos="0.02 0.52 0.53" size="0.38 0.48 0.08" material="white" />
+      <geom name="sofa_cushion_r" type="box" pos="0.02 -0.52 0.53" size="0.38 0.48 0.08" material="white" />
+    </body>
+
+    <!-- coffee table -->
+    <body name="coffee_table" pos="-3.6 1.4 0">
+      <geom name="coffee_table_top" type="box" pos="0 0 0.40" size="0.60 0.40 0.035" material="wood" />
+      <geom name="coffee_table_leg1" type="cylinder" pos="0.50 0.30 0.18" size="0.03 0.18" material="dark_wood" />
+      <geom name="coffee_table_leg2" type="cylinder" pos="0.50 -0.30 0.18" size="0.03 0.18" material="dark_wood" />
+      <geom name="coffee_table_leg3" type="cylinder" pos="-0.50 0.30 0.18" size="0.03 0.18" material="dark_wood" />
+      <geom name="coffee_table_leg4" type="cylinder" pos="-0.50 -0.30 0.18" size="0.03 0.18" material="dark_wood" />
+    </body>
+
+    <!-- TV cabinet + TV against north wall -->
+    <body name="tv_stand" pos="-3.0 4.28 0">
+      <geom name="tv_cabinet" type="box" pos="0 0 0.25" size="1.20 0.20 0.25" material="dark_wood" />
+      <geom name="tv_panel" type="box" pos="0 0.10 0.95" size="0.75 0.03 0.42" material="screen" />
+      <geom name="tv_stand_foot" type="box" pos="0 0.10 0.52" size="0.22 0.10 0.02" material="dark" />
+    </body>
+
+    <!-- armchair facing the coffee table -->
+    <body name="armchair" pos="-2.0 1.4 0" quat="0.7071068 0 0 -0.7071068">
+      <geom name="armchair_seat" type="box" pos="0 0 0.30" size="0.35 0.35 0.18" material="white" />
+      <geom name="armchair_back" type="box" pos="-0.30 0 0.62" size="0.06 0.35 0.28" material="white" />
+      <geom name="armchair_arm_l" type="box" pos="0 0.31 0.50" size="0.32 0.04 0.12" material="white" />
+      <geom name="armchair_arm_r" type="box" pos="0 -0.31 0.50" size="0.32 0.04 0.12" material="white" />
+    </body>
+
+    <!-- bookshelf on east side of living room, against wall x = 1 -->
+    <body name="bookshelf" pos="0.72 -1.6 0">
+      <geom name="shelf_back" type="box" pos="0.18 0 0.90" size="0.04 0.70 0.90" material="dark_wood" />
+      <geom name="shelf_side_a" type="box" pos="0 0.68 0.90" size="0.22 0.03 0.90" material="dark_wood" />
+      <geom name="shelf_side_b" type="box" pos="0 -0.68 0.90" size="0.22 0.03 0.90" material="dark_wood" />
+      <geom name="shelf_plank_1" type="box" pos="0 0 0.10" size="0.22 0.70 0.03" material="dark_wood" />
+      <geom name="shelf_plank_2" type="box" pos="0 0 0.62" size="0.22 0.70 0.03" material="dark_wood" />
+      <geom name="shelf_plank_3" type="box" pos="0 0 1.14" size="0.22 0.70 0.03" material="dark_wood" />
+      <geom name="shelf_books_a" type="box" pos="0 0.40 0.34" size="0.14 0.20 0.20" material="fabric" />
+      <geom name="shelf_books_b" type="box" pos="0 -0.28 0.34" size="0.14 0.28 0.20" material="rug" />
+      <geom name="shelf_books_c" type="box" pos="0 0.10 0.88" size="0.14 0.22 0.22" material="plant_green" />
+    </body>
+
+    <!-- ===================== bedroom (x>1, y>0) ===================== -->
+    <!-- double bed -->
+    <body name="bed" pos="3.9 3.4 0">
+      <geom name="bed_frame" type="box" pos="0 0 0.20" size="0.80 1.00 0.15" material="dark_wood" />
+      <geom name="bed_mattress" type="box" pos="0 0 0.43" size="0.75 0.95 0.12" material="white" />
+      <geom name="bed_duvet" type="box" pos="0 -0.25 0.56" size="0.74 0.68 0.03" material="bed_sheet" />
+      <geom name="bed_headboard" type="box" pos="0 0.98 0.62" size="0.82 0.06 0.42" material="wood" />
+      <geom name="bed_pillow_l" type="box" pos="0.35 0.72 0.59" size="0.30 0.16 0.06" material="white" />
+      <geom name="bed_pillow_r" type="box" pos="-0.35 0.72 0.59" size="0.30 0.16 0.06" material="white" />
+    </body>
+
+    <!-- nightstand -->
+    <body name="nightstand" pos="2.70 4.10 0">
+      <geom name="nightstand_body" type="box" pos="0 0 0.25" size="0.22 0.22 0.25" material="wood" />
+      <geom name="nightstand_lamp" type="cylinder" pos="0 0 0.56" size="0.10 0.06" material="white" />
+    </body>
+
+    <!-- desk + chair against east wall -->
+    <body name="desk" pos="5.55 1.5 0">
+      <geom name="desk_top" type="box" pos="0 0 0.74" size="0.35 0.75 0.03" material="wood" />
+      <geom name="desk_leg1" type="cylinder" pos="0.28 0.65 0.36" size="0.025 0.36" material="dark" />
+      <geom name="desk_leg2" type="cylinder" pos="0.28 -0.65 0.36" size="0.025 0.36" material="dark" />
+      <geom name="desk_leg3" type="cylinder" pos="-0.28 0.65 0.36" size="0.025 0.36" material="dark" />
+      <geom name="desk_leg4" type="cylinder" pos="-0.28 -0.65 0.36" size="0.025 0.36" material="dark" />
+    </body>
+
+    <body name="desk_chair" pos="4.95 1.5 0">
+      <geom name="desk_chair_seat" type="box" pos="0 0 0.44" size="0.22 0.22 0.025" material="dark" />
+      <geom name="desk_chair_back" type="box" pos="-0.19 0 0.65" size="0.025 0.22 0.20" material="dark" />
+      <geom name="desk_chair_leg1" type="cylinder" pos="0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="desk_chair_leg2" type="cylinder" pos="0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="desk_chair_leg3" type="cylinder" pos="-0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="desk_chair_leg4" type="cylinder" pos="-0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+    </body>
+
+    <!-- wardrobe against partition wall -->
+    <body name="wardrobe" pos="1.40 0.95 0">
+      <geom name="wardrobe_body" type="box" pos="0 0 1.00" size="0.28 0.70 1.00" material="wood" />
+      <geom name="wardrobe_handle_l" type="box" pos="-0.29 0.08 1.05" size="0.02 0.02 0.12" material="dark" />
+      <geom name="wardrobe_handle_r" type="box" pos="-0.29 -0.08 1.05" size="0.02 0.02 0.12" material="dark" />
+    </body>
+
+    <!-- ===================== kitchen / dining (x>1, y<0) ===================== -->
+    <!-- kitchen tile floor patch -->
+    <geom name="kitchen_tile" type="box" pos="3.5 -2.25 0.005" size="2.4 2.2 0.005"
+      material="floor_tile" contype="0" conaffinity="0" />
+
+    <!-- counter along east wall -->
+    <body name="counter" pos="5.55 -3.0 0">
+      <geom name="counter_base" type="box" pos="0 0 0.44" size="0.35 1.30 0.44" material="counter" />
+      <geom name="counter_top" type="box" pos="0 0 0.90" size="0.38 1.35 0.03" material="dark" />
+      <geom name="sink" type="box" pos="0 -0.55 0.90" size="0.22 0.30 0.02" material="white" />
+      <geom name="stove" type="box" pos="0 0.65 0.93" size="0.25 0.35 0.01" material="screen" />
+    </body>
+
+    <!-- dining table -->
+    <body name="dining_table" pos="3.3 -2.2 0">
+      <geom name="dining_table_top" type="box" pos="0 0 0.75" size="0.90 0.60 0.04" material="wood" />
+      <geom name="dining_table_leg1" type="cylinder" pos="0.78 0.48 0.36" size="0.035 0.36" material="dark_wood" />
+      <geom name="dining_table_leg2" type="cylinder" pos="0.78 -0.48 0.36" size="0.035 0.36" material="dark_wood" />
+      <geom name="dining_table_leg3" type="cylinder" pos="-0.78 0.48 0.36" size="0.035 0.36" material="dark_wood" />
+      <geom name="dining_table_leg4" type="cylinder" pos="-0.78 -0.48 0.36" size="0.035 0.36" material="dark_wood" />
+    </body>
+
+    <!-- four dining chairs -->
+    <body name="chair_n" pos="3.3 -3.3 0" quat="0.7071068 0 0 0.7071068">
+      <geom name="chair_n_seat" type="box" pos="0 0 0.44" size="0.22 0.22 0.025" material="dark" />
+      <geom name="chair_n_back" type="box" pos="-0.19 0 0.65" size="0.025 0.22 0.20" material="dark" />
+      <geom name="chair_n_leg1" type="cylinder" pos="0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_n_leg2" type="cylinder" pos="0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_n_leg3" type="cylinder" pos="-0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_n_leg4" type="cylinder" pos="-0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+    </body>
+
+    <body name="chair_s" pos="3.3 -1.1 0" quat="0.7071068 0 0 -0.7071068">
+      <geom name="chair_s_seat" type="box" pos="0 0 0.44" size="0.22 0.22 0.025" material="dark" />
+      <geom name="chair_s_back" type="box" pos="-0.19 0 0.65" size="0.025 0.22 0.20" material="dark" />
+      <geom name="chair_s_leg1" type="cylinder" pos="0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_s_leg2" type="cylinder" pos="0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_s_leg3" type="cylinder" pos="-0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_s_leg4" type="cylinder" pos="-0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+    </body>
+
+    <body name="chair_w" pos="2.15 -2.2 0">
+      <geom name="chair_w_seat" type="box" pos="0 0 0.44" size="0.22 0.22 0.025" material="dark" />
+      <geom name="chair_w_back" type="box" pos="-0.19 0 0.65" size="0.025 0.22 0.20" material="dark" />
+      <geom name="chair_w_leg1" type="cylinder" pos="0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_w_leg2" type="cylinder" pos="0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_w_leg3" type="cylinder" pos="-0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_w_leg4" type="cylinder" pos="-0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+    </body>
+
+    <body name="chair_e" pos="4.45 -2.2 0" quat="0 0 0 1">
+      <geom name="chair_e_seat" type="box" pos="0 0 0.44" size="0.22 0.22 0.025" material="dark" />
+      <geom name="chair_e_back" type="box" pos="-0.19 0 0.65" size="0.025 0.22 0.20" material="dark" />
+      <geom name="chair_e_leg1" type="cylinder" pos="0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_e_leg2" type="cylinder" pos="0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_e_leg3" type="cylinder" pos="-0.18 0.18 0.215" size="0.02 0.215" material="dark" />
+      <geom name="chair_e_leg4" type="cylinder" pos="-0.18 -0.18 0.215" size="0.02 0.215" material="dark" />
+    </body>
+
+    <!-- plant in the corner of the living room -->
+    <body name="plant" pos="-5.45 -3.75 0">
+      <geom name="plant_pot" type="cylinder" pos="0 0 0.22" size="0.20 0.22" material="rug" />
+      <geom name="plant_trunk" type="cylinder" pos="0 0 0.68" size="0.035 0.26" material="dark_wood" />
+      <geom name="plant_leaves_a" type="sphere" pos="0 0 1.02" size="0.30" material="plant_green" contype="0" conaffinity="0" />
+      <geom name="plant_leaves_b" type="sphere" pos="0.15 0.08 0.80" size="0.21" material="plant_green" contype="0" conaffinity="0" />
+      <geom name="plant_leaves_c" type="sphere" pos="-0.12 -0.10 0.86" size="0.19" material="plant_green" contype="0" conaffinity="0" />
+    </body>
+  </worldbody>
+
+  <!-- standing pose, matching the robot spawn frame -->
+  <keyframe>
+    <key name="home" qpos="-2.5 -2.2 0.27 1 0 0 0  0 0.9 -1.8  0 0.9 -1.8  0 0.9 -1.8  0 0.9 -1.8" />
+  </keyframe>
+</mujoco>

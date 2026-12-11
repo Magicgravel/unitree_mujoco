@@ -1,0 +1,26 @@
+mid360: 
+  topic_points: "rt/utlidar/cloud_livox_mid360" # sensor_msgs/msg/PointCloud2
+  topic_imu: "rt/utlidar/imu_livox_mid360"      # sensor_msgs/msg/Imu
+  frame_id: "livox_frame"
+  lidar_site: "mid360_link"
+  cutoff_dist: 8.0
+  points_frequency: 10.0
+  deskew: false
+
+l2:
+  topic_points: "rt/utlidar/cloud"      # sensor_msgs/msg/PointCloud2
+  topic_imu: "rt/utlidar/imu"           # sensor_msgs/msg/Imu
+  frame_id: "utlidar_lidar"
+  lidar_site: "lidar"
+  cutoff_dist: 8.0
+  points_frequency: 10.0
+  deskew: false
+
+l2_deskewed:
+  topic_points: "rt/utlidar/cloud_deskewed"
+  topic_imu: "rt/utlidar/imu"
+  frame_id: "odom"
+  lidar_site: "lidar"
+  cutoff_dist: 8.0
+  points_frequency: 10.0
+  deskew: true
