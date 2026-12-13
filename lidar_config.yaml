@@ -24,3 +24,7 @@ l2_deskewed:
   cutoff_dist: 8.0
   points_frequency: 10.0
   deskew: true
+  body_filter:
+    # 机身矩形区域: 半长宽高 [x, y, z] (米), 不写则按机身碰撞几何体自动估计
+    half_extents: [0.38, 0.22, 0.4]
+    margin: 0.05             # 自动估计的包围盒外扩量 (米)

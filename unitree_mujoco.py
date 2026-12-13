@@ -116,7 +116,8 @@ class UnitreeMujoco:
 
 
 if __name__ == "__main__":
-    with open("config.yaml", "r") as f:
+    config_dir = Path(__file__).resolve().parent
+    with open(config_dir / "config.yaml", "r") as f:
         config = yaml.safe_load(f)
     
     parser = argparse.ArgumentParser(

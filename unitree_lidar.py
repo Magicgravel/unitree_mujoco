@@ -2,6 +2,7 @@ import mujoco
 import yaml
 from mujoco_lidar import MjLidarWrapper, scan_gen
 import numpy as np
+from pathlib import Path
 
 from unitree_sdk2py.core.channel import ChannelPublisher
 from unitree_sdk2py.utils.thread import RecurrentThread
@@ -90,7 +91,8 @@ class UnitreeLidar:
         # 与仿真线程共用的锁: mj_data 不是线程安全的, 射线追踪必须与 mj_step/viewer.sync 互斥
         self.locker = locker
 
-        with open("lidar_config.yaml", "r") as f:
+        config_dir = Path(__file__).resolve().parent
+        with open(config_dir / "lidar_config.yaml", "r") as f:
             config = yaml.safe_load(f)
         try:
             self.config = config[lidar]
@@ -185,6 +187,8 @@ class UnitreeLidar:
 
         if self.deskew:
             points = self._deskew_points(data, points, theta)
+            # 运动畸变校正后, 过滤机身所处矩形区域的点云
+            points = self._filter_body_points(data, points)
 
         # 构造并发布 PointCloud2
         msg = self.create_pointcloud2(points, stamp)
@@ -210,6 +214,69 @@ class UnitreeLidar:
         pos = p_start[None, :] + frac[:, None] * (p_end - p_start)[None, :]
         world = np.einsum("ijn,nj->ni", R, local_points) + pos
         return world.astype(np.float32)
+
+    def _body_half_extents(self):
+        """返回机身(base)局部坐标系下的半长宽高 [x, y, z] (米).
+
+        优先读取 lidar_config.yaml 中 body_filter.half_extents;
+        否则根据机身自身参与碰撞的几何体估计包围盒, 并加上 body_filter.margin.
+        """
+        cfg = self.config.get("body_filter") or {}
+        half = cfg.get("half_extents")
+        if half is not None:
+            return np.asarray(half, dtype=np.float64)
+
+        margin = float(cfg.get("margin", 0.05))
+        model = self.mj_model
+        lo = np.full(3, np.inf)
+        hi = np.full(3, -np.inf)
+        for g in range(model.ngeom):
+            if model.geom_bodyid[g] != self.body_id:
+                continue
+            # 忽略纯可视化几何体, 只统计参与碰撞的包围体
+            if model.geom_contype[g] == 0 and model.geom_conaffinity[g] == 0:
+                continue
+            pos = model.geom_pos[g].copy()
+            size = model.geom_size[g]
+            gtype = model.geom_type[g]
+            if gtype == mujoco.mjtGeom.mjGEOM_BOX:
+                h = size[:3].copy()
+            elif gtype == mujoco.mjtGeom.mjGEOM_CYLINDER:
+                h = np.array([size[0], size[0], size[1]])
+            elif gtype == mujoco.mjtGeom.mjGEOM_SPHERE:
+                h = np.array([size[0], size[0], size[0]])
+            elif gtype == mujoco.mjtGeom.mjGEOM_CAPSULE:
+                h = np.array([size[0], size[0], size[0] + size[1]])
+            else:
+                continue
+            lo = np.minimum(lo, pos - h)
+            hi = np.maximum(hi, pos + h)
+        if np.isinf(lo).any():
+            # 兜底默认值: 0.5 m x 0.3 m x 0.4 m
+            half = np.array([0.5, 0.3, 0.4])
+        else:
+            half = (hi - lo) / 2.0
+        return half + margin
+
+    def _filter_body_points(self, data, points):
+        """剔除机身(base)矩形包围盒内的点云.
+
+        points: (N, 3) 世界(odom)坐标系. 将点变换到机身局部坐标系,
+        过滤落在机身半长宽高范围内的点, 用于去除打在自身躯干/腿上的杂点.
+        """
+        if points.shape[0] == 0:
+            return points
+        R = data.xmat[self.body_id].reshape(3, 3)  # 机身 -> 世界
+        p = data.xpos[self.body_id]                # 机身原点 (世界系)
+        # R 为正交阵, 世界系向量左乘 R^T 等价于右乘 R
+        local = (points.astype(np.float64) - p) @ R
+        half = self._body_half_extents()
+        inside = (
+            (np.abs(local[:, 0]) <= half[0])
+            & (np.abs(local[:, 1]) <= half[1])
+            & (np.abs(local[:, 2]) <= half[2])
+        )
+        return points[~inside]
 
     def create_pointcloud2(self, points: np.ndarray, stamp: float = 0.0):
         msg = sensor_msgs_msg_dds__PointField_Constants_PointCloud2_()
