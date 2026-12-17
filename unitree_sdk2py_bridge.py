@@ -264,6 +264,55 @@ class UnitreeSdk2Bridge:
             self.high_state.velocity[2] = self.mj_data.sensordata[
                 self.dim_motor_sensor + 15
             ]
+            
+            if self.have_imu_:
+                self.high_state.imu_state.quaternion[0] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 0
+                ]
+                self.high_state.imu_state.quaternion[1] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 1
+                ]
+                self.high_state.imu_state.quaternion[2] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 2
+                ]
+                self.high_state.imu_state.quaternion[3] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 3
+                ]
+
+                self.high_state.imu_state.gyroscope[0] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 4
+                ]
+                self.high_state.imu_state.gyroscope[1] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 5
+                ]
+                self.high_state.imu_state.gyroscope[2] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 6
+                ]
+
+                self.high_state.imu_state.accelerometer[0] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 7
+                ]
+                self.high_state.imu_state.accelerometer[1] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 8
+                ]
+                self.high_state.imu_state.accelerometer[2] = self.mj_data.sensordata[
+                    self.dim_motor_sensor + 9
+                ]
+
+                # 由四元数(w, x, y, z)计算 roll/pitch/yaw
+                w = self.mj_data.sensordata[self.dim_motor_sensor + 0]
+                x = self.mj_data.sensordata[self.dim_motor_sensor + 1]
+                y = self.mj_data.sensordata[self.dim_motor_sensor + 2]
+                z = self.mj_data.sensordata[self.dim_motor_sensor + 3]
+                self.high_state.imu_state.rpy[0] = np.arctan2(
+                    2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)
+                )
+                self.high_state.imu_state.rpy[1] = np.arcsin(
+                    np.clip(2.0 * (w * y - z * x), -1.0, 1.0)
+                )
+                self.high_state.imu_state.rpy[2] = np.arctan2(
+                    2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)
+                )
 
         self.high_state_puber.Write(self.high_state)
 
